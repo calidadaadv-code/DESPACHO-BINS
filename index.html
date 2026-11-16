@@ -899,10 +899,10 @@
   <!-- ---------- PANTALLA: STOCK DE BINS / EXCEL ---------- -->
   <section class="view" id="view-stock">
     <div class="topbar">
-      <button class="btn-back" type="button" onclick="goTo('view-seleccion')" aria-label="Volver">
+      <button class="btn-back" type="button" id="back-stock" onclick="goTo('view-seleccion')" aria-label="Volver">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
-      <span class="topbar-label">Stock de bins</span>
+      <span class="topbar-label" id="stock-label">Stock de bins</span>
     </div>
     <div class="content">
       <h2 class="sel-heading">Movimientos de bins</h2>
@@ -1070,7 +1070,9 @@
 <div class="toast" id="toast" onclick="this.classList.remove('is-on')"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
+  var MODO_JEFATURA = /[?&]jefatura\b/.test(location.search);
   function goTo(id){
+    if(MODO_JEFATURA && id !== 'view-stock') return;   // jefaturas: solo ver stock
     var views = document.querySelectorAll('.view');
     for(var i=0;i<views.length;i++){ views[i].classList.remove('is-active'); }
     document.getElementById(id).classList.add('is-active');
@@ -1456,6 +1458,7 @@
   }
   function claveRecordada(){ try{ return localStorage.getItem(CLAVE_KEY) === CLAVE_HASH; }catch(e){ return false; } }
   function pedirClave(cb){
+    if(MODO_JEFATURA) return;
     if(claveOk || claveRecordada()){ claveOk = true; cb(); return; }
     claveCallback = cb;
     $('clave-input').value = ''; $('clave-err').classList.remove('is-on');
@@ -2355,6 +2358,15 @@
         actualizarPendientes();
       })
       .subscribe();
+  })();
+
+  // ---- Link de jefaturas: ...index.html?jefatura → solo Stock de bins (lectura) ----
+  (function(){
+    if(!MODO_JEFATURA) return;
+    $('back-stock').style.visibility = 'hidden';
+    $('stock-label').textContent = 'Stock de bins · Jefaturas';
+    $('pend-pill') && ($('pend-pill').style.display = 'none');
+    abrirStock();
   })();
 </script>
 </body>
