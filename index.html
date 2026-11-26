@@ -332,6 +332,7 @@
   .stk-tab td:first-child{ font-family:'Inter',sans-serif; font-weight:500; color:var(--ink-soft); }
   .stk-tab .neg{ color:#B0381E; } .stk-tab .pos{ color:#235A34; }
   .stk-tab tr.saldo td{ border-top:2px solid rgba(20,33,28,0.2); font-weight:700; font-size:15px; }
+  .stk-filtro{ margin:14px 0 0; padding:10px 14px; border-radius:11px; background:rgba(255,255,255,0.10); color:#fff; font-size:14px; }
   .stk-campo{ margin:0 0 8px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); }
   .stk-total{ border:2px solid #4FA65B; }
   .stk-sin{ opacity:0.85; border:1.5px dashed #E0623D; }
@@ -808,6 +809,13 @@
             </select>
           </div>
           <div class="field">
+            <label for="r-especie">Especie <span class="req">*</span></label>
+            <select id="r-especie" required>
+              <option value="">Elegir…</option>
+              <option>Cerezo</option><option>Nectarín</option><option>Ciruelo</option><option>Durazno</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="r-encargada">Encargada de despacho <span class="req">*</span></label>
             <input type="text" id="r-encargada" required>
           </div>
@@ -913,6 +921,13 @@
           <div class="field"><label for="s-desde">Desde</label><input type="date" id="s-desde"></div>
           <div class="field"><label for="s-hasta">Hasta</label><input type="date" id="s-hasta"></div>
         </div>
+        <div class="field">
+          <label for="s-especie">Especie</label>
+          <select id="s-especie" onchange="if(STOCK_MOVS.length || $('stock-res').innerHTML) pintarStock($('s-desde').value, $('s-hasta').value)">
+            <option value="">Todas las especies</option>
+            <option>Cerezo</option><option>Nectarín</option><option>Ciruelo</option><option>Durazno</option>
+          </select>
+        </div>
         <button class="btn-save" type="button" id="btn-stock" onclick="cargarStock()">Ver saldo</button>
       </div>
       <div id="stock-res"></div>
@@ -940,6 +955,13 @@
               <option value="">Elegir…</option>
               <option>San Gregorio</option>
               <option>San Lorenzo - Santa Emilia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="v-especie">Especie <span class="req">*</span></label>
+            <select id="v-especie" required>
+              <option value="">Elegir…</option>
+              <option>Cerezo</option><option>Nectarín</option><option>Ciruelo</option><option>Durazno</option>
             </select>
           </div>
           <div class="field">
@@ -1559,7 +1581,7 @@
     f._clearDraft = function(){ lsSet(key, {}); ids.forEach(function(id){ $(id).value = $(id).type==='number' ? '0' : ''; }); };
   }
   var IDS_CHOFER = ['c-nombre','c-rut','c-patente','c-exportadora','c-planta','c-guia','c-bins','c-totes','c-tapas','c-esponjas','c-obs'];
-  var IDS_CAMPO  = ['r-campo','r-encargada','r-patente','r-guia','r-bins','r-totes','r-tapas','r-esponjas','r-danados','r-obs'];
+  var IDS_CAMPO  = ['r-campo','r-especie','r-encargada','r-patente','r-guia','r-bins','r-totes','r-tapas','r-esponjas','r-danados','r-obs'];
 
   // ---- Fotos: compresión a ~1600px JPEG ----
   function comprimirFoto(file, cb){
@@ -1722,6 +1744,7 @@
     }).then(function(url){
       var reg = {
         campo: $('r-campo').value,
+        especie: $('r-especie').value,
         encargada: $('r-encargada').value.trim(),
         patente: normPat($('r-patente').value),
         numero_guia: guia,
@@ -1798,7 +1821,7 @@
       if(r.foto_guia_url) h += '<a href="'+esc(r.foto_guia_url)+'" target="_blank" rel="noopener"><img class="cruce-foto" src="'+esc(r.foto_guia_url)+'" alt="Foto de la guía"></a>';
     }
     if(r.campo_id){
-      h += '<p class="guia-sec">Recepción en campo</p>' + fila('Campo', r.campo) + fila('Encargada', r.encargada) +
+      h += '<p class="guia-sec">Recepción en campo</p>' + fila('Campo', r.campo) + fila('Especie', r.especie) + fila('Encargada', r.encargada) +
            fila('Recibido', fmtFecha(r.campo_at)+' '+fmtHora(r.campo_at)) + fila('Obs.', r.campo_obs);
       if(r.campo_foto_url) h += '<a href="'+esc(r.campo_foto_url)+'" target="_blank" rel="noopener"><img class="cruce-foto" src="'+esc(r.campo_foto_url)+'" alt="Foto recepción"></a>';
     }
@@ -1974,7 +1997,7 @@
       (r[1].data||[]).forEach(function(c){
         movs.push({ campo:c.campo||'', ts:c.campo_at, fecha:c.campo_fecha, tipo:'Entrada', doc:'Recepción campo', guia:c.numero_guia,
           estado_guia:'', patente:c.campo_patente, chofer:c.chofer_nombre||'', rut:c.chofer_rut||'', exportadora:c.exportadora||'', planta:c.planta||'',
-          especie:'', cuartel:'', variedad:'',
+          especie:c.especie||'', cuartel:'', variedad:'',
           bins:c.campo_bins||0, totes:c.campo_totes||0, tapas:c.campo_tapas||0, esponjas:c.campo_esponjas||0, kg:'',
           danados:c.bins_danados||0, responsable:c.encargada, cruce:(CRUCE[c.estado]||'') + (c.estado==='descuadre' && c.revisado ? ' (revisado)' : ''),
           obs:c.campo_obs||'' });
@@ -1982,7 +2005,7 @@
       (r[2].data||[]).forEach(function(v){
         movs.push({ campo:v.campo||'', ts:v.created_at, fecha:v.fecha, tipo:'Devolución', doc:'Devolución N° '+v.id, guia:v.numero_guia||'',
           estado_guia:'', patente:v.patente||'', chofer:v.chofer_nombre||'', rut:'', exportadora:v.exportadora, planta:v.planta||'',
-          especie:'', cuartel:'', variedad:'',
+          especie:v.especie||'', cuartel:'', variedad:'',
           bins:-(v.bins||0), totes:-(v.totes||0), tapas:-(v.tapas||0), esponjas:-(v.esponjas||0), kg:'',
           danados:'', responsable:v.responsable, cruce:'', obs:[v.motivo, v.observaciones].filter(Boolean).join(' · ') });
       });
@@ -2021,13 +2044,22 @@
     h += '<tr class="saldo"><td>Saldo</td>' + K.map(function(k){ var s = t[k].sal + t[k].ent; return '<td class="'+(s<0?'neg':'pos')+'">'+sgn(s)+'</td>'; }).join('') + '</tr>';
     return h + '</tbody></table></div>';
   }
+  var ESPECIES = ['Cerezo','Nectarín','Ciruelo','Durazno'];
+  function movsFiltrados(){
+    var e = $('s-especie') ? $('s-especie').value : '';
+    if(!e) return STOCK_MOVS;
+    return STOCK_MOVS.filter(function(m){ return m.especie === e; });
+  }
   function pintarStock(desde, hasta){
-    var h = '';
-    gruposCampo(STOCK_MOVS).forEach(function(g){
+    var h = '', esp = $('s-especie').value, MOVS = movsFiltrados();
+    if(esp) h += '<p class="stk-filtro">🍒 Mostrando solo <b>' + esc(esp) + '</b></p>';
+    var sinEsp = STOCK_MOVS.filter(function(m){ return !m.especie; }).length;
+    gruposCampo(MOVS).forEach(function(g){
       h += tablaStock(g.movs, (g.sin ? '⚠ ' : '📍 ') + g.nombre, g.sin ? ' stk-sin' : '');
       if(g.sin) h += '<p class="draft-note" style="margin-top:6px">Registros anteriores sin campo. Ábrelos y edítalos para asignarles uno.</p>';
     });
-    h += tablaStock(STOCK_MOVS, 'Total fundo', ' stk-total');
+    h += tablaStock(MOVS, esp ? 'Total fundo · ' + esp : 'Total fundo', ' stk-total');
+    if(sinEsp) h += '<p class="draft-note">' + sinEsp + ' movimiento' + (sinEsp>1?'s':'') + ' sin especie (registros anteriores): ' + (esp ? 'no se incluyen en este filtro' : 'se incluyen en el total') + '. Edítalos para asignarles especie.</p>';
     h += '<p class="draft-note">Periodo '+fmtFecha(desde)+' al '+fmtFecha(hasta)+'. Las entradas usan lo contado por la encargada en el campo.</p>';
     h += '<button class="btn-save" type="button" onclick="descargarExcelStock()"'+(STOCK_MOVS.length?'':' disabled')+'>⬇ Descargar Excel</button>';
     if(!STOCK_MOVS.length) h += '<p class="draft-note">No hay movimientos en este periodo.</p>';
@@ -2094,9 +2126,20 @@
       pc.push(['', 'SALDO'].concat(K.map(function(k){ return x[k].sal + x[k].ent; })));
       pc.push([]);
     });
+    pc.push([]); pc.push(['Stock por especie']); pc.push(['Especie','Concepto','Bins','Totes','Tapas','Esponjas']);
+    ESPECIES.concat(['(sin especie)']).forEach(function(e){
+      var mv = STOCK_MOVS.filter(function(m){ return e === '(sin especie)' ? !m.especie : m.especie === e; });
+      if(!mv.length) return;
+      var x = totalesStock(mv), K = ['bins','totes','tapas','esponjas'];
+      pc.push([e, 'Despachos'].concat(K.map(function(k){ return x[k].des; })));
+      pc.push(['', 'Devoluciones'].concat(K.map(function(k){ return x[k].dev; })));
+      pc.push(['', 'Entradas'].concat(K.map(function(k){ return x[k].ent; })));
+      pc.push(['', 'SALDO'].concat(K.map(function(k){ return x[k].sal + x[k].ent; })));
+      pc.push([]);
+    });
     var ws3 = XLSX.utils.aoa_to_sheet(pc);
     ws3['!cols'] = [{wch:26},{wch:14},{wch:10},{wch:10},{wch:10},{wch:10}];
-    XLSX.utils.book_append_sheet(wb, ws3, 'Stock por campo');
+    XLSX.utils.book_append_sheet(wb, ws3, 'Stock por campo y especie');
     XLSX.utils.book_append_sheet(wb, ws, 'Movimientos');
     XLSX.utils.book_append_sheet(wb, ws2, 'Resumen por exportadora');
     var nombre = 'Movimientos_bins_' + desde + '_a_' + hasta + '.xlsx';
@@ -2199,7 +2242,7 @@
               'c-planta':r.planta, 'c-guia':r.numero_guia, 'c-bins':r.bins, 'c-totes':r.totes, 'c-tapas':r.tapas,
               'c-esponjas':r.esponjas, 'c-obs':r.observaciones };
       } else {
-        m = { 'r-campo':r.campo, 'r-encargada':r.encargada, 'r-patente':r.patente, 'r-guia':r.numero_guia, 'r-bins':r.bins, 'r-totes':r.totes,
+        m = { 'r-campo':r.campo, 'r-especie':r.especie, 'r-encargada':r.encargada, 'r-patente':r.patente, 'r-guia':r.numero_guia, 'r-bins':r.bins, 'r-totes':r.totes,
               'r-tapas':r.tapas, 'r-esponjas':r.esponjas, 'r-danados':r.bins_danados, 'r-obs':r.observaciones };
       }
       entrarEdicion(tipo, id);
@@ -2218,7 +2261,7 @@
   //  DEVOLUCIÓN DE MATERIAL (sale del campo → se descuenta del stock)
   // =====================================================================
   var fotoDev = null, DEV_CACHE = {};
-  var IDS_DEV = ['v-campo','v-responsable','v-exportadora','v-planta','v-motivo','v-bins','v-totes','v-tapas','v-esponjas','v-guia','v-patente','v-chofer','v-obs'];
+  var IDS_DEV = ['v-campo','v-especie','v-responsable','v-exportadora','v-planta','v-motivo','v-bins','v-totes','v-tapas','v-esponjas','v-guia','v-patente','v-chofer','v-obs'];
   EDIT_CFG.dev = { form:'form-dev', h:'h-dev', btn:'btn-dev', cancel:'cancel-dev',
                    titulo:'Material que sale del campo', boton:'Registrar devolución', vista:'view-devolucion' };
 
@@ -2240,6 +2283,7 @@
     subirFoto(fotoDev, 'devolucion').then(function(url){
       var reg = {
         campo: $('v-campo').value,
+        especie: $('v-especie').value,
         responsable: $('v-responsable').value.trim(),
         exportadora: $('v-exportadora').value.trim(),
         planta: $('v-planta').value.trim() || null,
@@ -2276,7 +2320,7 @@
     h += '<div class="guia-card"><div class="guia-head"><b>Devolución N° '+d.id+'</b><span>'+fmtFecha(d.fecha)+' · '+fmtHora(d.created_at)+'</span></div>';
     h += '<table class="cruce-tab"><thead><tr><th></th><th>Bins</th><th>Totes</th><th>Tapas</th><th>Esponjas</th></tr></thead><tbody>';
     h += '<tr><td>Devuelto</td><td>−'+d.bins+'</td><td>−'+d.totes+'</td><td>−'+d.tapas+'</td><td>−'+d.esponjas+'</td></tr></tbody></table>';
-    h += fila('Campo', d.campo) + fila('Responsable', d.responsable) + fila('Exportadora', d.exportadora) + fila('Planta', d.planta) + fila('Motivo', d.motivo) +
+    h += fila('Campo', d.campo) + fila('Especie', d.especie) + fila('Responsable', d.responsable) + fila('Exportadora', d.exportadora) + fila('Planta', d.planta) + fila('Motivo', d.motivo) +
          fila('N° guía', d.numero_guia) + fila('Patente', d.patente) + fila('Chofer', d.chofer_nombre) + fila('Obs.', d.observaciones) +
          (d.editado_at ? fila('Corregido', fmtFecha(d.editado_at)+' '+fmtHora(d.editado_at)) : '');
     if(d.foto_url) h += '<a href="'+esc(d.foto_url)+'" target="_blank" rel="noopener"><img class="cruce-foto" src="'+esc(d.foto_url)+'" alt="Foto"></a>';
@@ -2291,7 +2335,7 @@
 
   function editarDevolucion(id){
     var d = DEV_CACHE[id]; if(!d) return;
-    var m = { 'v-campo':d.campo, 'v-responsable':d.responsable, 'v-exportadora':d.exportadora, 'v-planta':d.planta, 'v-motivo':d.motivo,
+    var m = { 'v-campo':d.campo, 'v-especie':d.especie, 'v-responsable':d.responsable, 'v-exportadora':d.exportadora, 'v-planta':d.planta, 'v-motivo':d.motivo,
               'v-bins':d.bins, 'v-totes':d.totes, 'v-tapas':d.tapas, 'v-esponjas':d.esponjas,
               'v-guia':d.numero_guia, 'v-patente':d.patente, 'v-chofer':d.chofer_nombre, 'v-obs':d.observaciones };
     entrarEdicion('dev', id);
